@@ -134,6 +134,20 @@ export const REGIONS = [...new Map(COLUMNS.map((c) => [c.region, c])).values()].
  * The dashboard's tables. Stakes mirrors share one matrix (a market is served
  * by one mirror); X7 is a different operator and gets its own.
  */
+/**
+ * Sites whose scheduled checks are switched off (their cron lines are commented
+ * out in scripts/install-cron.sh). Their columns still render, but as "Paused":
+ * without this they would drift to Stale/overdue and their last failures would
+ * sit in the incident panel forever.
+ *
+ * x7: x7casino2.com changed its UI; the checker is being rewritten.
+ */
+export const PAUSED_SITES: ReadonlySet<Brand> = new Set<Brand>(["x7"]);
+
+export function isPaused(c: { site: Brand }): boolean {
+  return PAUSED_SITES.has(c.site);
+}
+
 export const COLUMN_GROUPS: { id: string; title: string; columns: readonly Column[] }[] = [
   { id: "stakes", title: "Stakes", columns: COLUMNS.filter((c) => c.site !== "x7") },
   { id: "x7", title: "X7 Casino", columns: COLUMNS.filter((c) => c.site === "x7") },

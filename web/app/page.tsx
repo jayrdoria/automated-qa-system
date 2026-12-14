@@ -12,6 +12,7 @@ import {
   RUN_GRACE_MIN,
   STALE_AFTER_MIN,
   gameName,
+  isPaused,
   type Brand,
 } from "@/lib/checks";
 import { explainFailure, isBlockedError, VERDICT_LABELS, type Verdict } from "@/lib/failures";
@@ -45,6 +46,7 @@ type Status =
   | "fail"
   | "blocked" // Cloudflare refused the VPN exit — the site was never tested
   | "stale"
+  | "paused" // site's scheduled checks are switched off (PAUSED_SITES)
   | "none"
   | "running" // this exact check is executing right now
   | "queued"; // in this run, not reached yet
@@ -74,6 +76,7 @@ const CELL_STYLES: Record<Status, string> = {
   fail: "bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300",
   blocked: "bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300",
   stale: "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300",
+  paused: "bg-neutral-100 text-neutral-500 dark:bg-neutral-900 dark:text-neutral-500",
   none: "bg-neutral-100 text-neutral-400 dark:bg-neutral-900 dark:text-neutral-600",
 };
 
@@ -86,6 +89,7 @@ const CELL_LABELS: Record<Status, string> = {
   fail: "Fail",
   blocked: "Blocked",
   stale: "Stale",
+  paused: "Paused",
   none: "—",
 };
 
@@ -96,6 +100,7 @@ const STATUS_LABELS: Record<Status, string> = {
   fail: "Failing",
   blocked: "Blocked by Cloudflare — the site was not tested",
   stale: "Stale",
+  paused: "Paused — scheduled checks are off while the checker is updated",
   none: "No data",
 };
 
@@ -454,6 +459,8 @@ export default async function DashboardPage({
     // A column mid-run has no current verdict — excluded so the panel doesn't
     // flash last cycle's errors while they are being retested.
     if (progressByColumn.has(columnKey(col))) return [];
+    // Paused sites are not monitored — their last failures are not incidents.
+    if (isPaused(col)) return [];
     const items = CHECKS.map((c) => {
       const { row } = cellRow(`${col.site}:${col.region}:${c.id}`);
       return { checkName: c.id, failed: statusOf(row) === "fail", row };
@@ -476,7 +483,7 @@ export default async function DashboardPage({
   });
 
   const blockedCells = shownColumns
-    .filter((col) => !progressByColumn.has(columnKey(col)))
+    .filter((col) => !progressByColumn.has(columnKey(col)) && !isPaused(col))
     .flatMap((col) => CHECKS.map((c) => statusOf(cellRow(`${col.site}:${col.region}:${c.id}`).row)))
     .filter((s) => s === "blocked").length;
 
@@ -487,7 +494,10 @@ export default async function DashboardPage({
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Automated QA Monitor</h1>
           <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
-            {COLUMN_GROUPS.map((g) => `${g.title}: ${g.columns.map((c) => c.region).join(" · ")}`).join("  |  ")}{" "}
+            {COLUMN_GROUPS.map(
+              (g) =>
+                `${g.title}: ${g.columns.map((c) => c.region).join(" · ")}${g.columns.every(isPaused) ? " (paused)" : ""}`,
+            ).join("  |  ")}{" "}
             · each column checked every {RUN_INTERVAL_MIN} minutes
           </p>
         </div>
@@ -559,6 +569,11 @@ export default async function DashboardPage({
       <section key={group.id} className="mb-10">
         <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-neutral-500 dark:text-neutral-400">
           {group.title}
+          {group.columns.every(isPaused) && (
+            <span className="ml-2 rounded-full bg-neutral-200 px-2 py-0.5 text-[11px] font-medium normal-case tracking-normal text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300">
+              Paused — checker being updated
+            </span>
+          )}
         </h2>
         <div className="overflow-x-auto rounded-lg border border-neutral-200 dark:border-neutral-800">
           <table className="w-full border-collapse text-sm">
@@ -579,6 +594,9 @@ export default async function DashboardPage({
                       </span>
                       {(() => {
                         const live = progressByColumn.get(columnKey(col));
+                        if (!live && isPaused(col)) {
+                          return <span className="text-[11px] text-neutral-400">Paused</span>;
+                        }
                         if (!live) {
                           return (
                             <RunStatus
@@ -637,7 +655,9 @@ export default async function DashboardPage({
                           ? liveResult
                           : notYetRerun
                             ? "queued"
-                            : statusOf(last);
+                            : isPaused(col)
+                              ? "paused"
+                              : statusOf(last);
 
                     const tooltip = last
                       ? [

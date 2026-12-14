@@ -31,9 +31,12 @@ BLOCK="${MARKER} (managed — edit scripts/install-cron.sh, not crontab)
 2,7,12,17,22,27,32,37,42,47,52,57 * * * * ${APP_DIR}/scripts/run-checks.sh IT >> ${APP_DIR}/logs/cron-IT.log 2>&1
 3,8,13,18,23,28,33,38,43,48,53,58 * * * * ${APP_DIR}/scripts/run-checks.sh ES >> ${APP_DIR}/logs/cron-ES.log 2>&1
 4,9,14,19,24,29,34,39,44,49,54,59 * * * * ${APP_DIR}/scripts/run-checks.sh BD >> ${APP_DIR}/logs/cron-BD.log 2>&1
-2,7,12,17,22,27,32,37,42,47,52,57 * * * * ${APP_DIR}/scripts/run-checks.sh FR x7 >> ${APP_DIR}/logs/cron-FR-x7.log 2>&1
-3,8,13,18,23,28,33,38,43,48,53,58 * * * * ${APP_DIR}/scripts/run-checks.sh DE x7 >> ${APP_DIR}/logs/cron-DE-x7.log 2>&1
-4,9,14,19,24,29,34,39,44,49,54,59 * * * * ${APP_DIR}/scripts/run-checks.sh IT x7 >> ${APP_DIR}/logs/cron-IT-x7.log 2>&1
+# X7 PAUSED — x7casino2.com changed its UI and the checker is being rewritten.
+# Re-enable by uncommenting these three lines AND removing x7 from PAUSED_SITES
+# in web/lib/checks.ts. Manual runs (run-checks.sh FR x7) still work.
+# 2,7,12,17,22,27,32,37,42,47,52,57 * * * * ${APP_DIR}/scripts/run-checks.sh FR x7 >> ${APP_DIR}/logs/cron-FR-x7.log 2>&1
+# 3,8,13,18,23,28,33,38,43,48,53,58 * * * * ${APP_DIR}/scripts/run-checks.sh DE x7 >> ${APP_DIR}/logs/cron-DE-x7.log 2>&1
+# 4,9,14,19,24,29,34,39,44,49,54,59 * * * * ${APP_DIR}/scripts/run-checks.sh IT x7 >> ${APP_DIR}/logs/cron-IT-x7.log 2>&1
 0 4 1 * * ${APP_DIR}/scripts/cleanup.sh >> ${APP_DIR}/logs/cleanup.log 2>&1
 ${MARKER} end"
 
@@ -90,7 +93,7 @@ fi
 if [ "${1:-}" = "--quiet" ]; then
   # Deploy logs: never print the full crontab — other apps' jobs may carry
   # paths or arguments that do not belong in CI output.
-  echo "Installed $(printf '%s\n' "$BLOCK" | grep -c 'run-checks.sh') check schedules (other crontab entries untouched)."
+  echo "Installed $(printf '%s\n' "$BLOCK" | grep -c '^[0-9].*run-checks.sh') check schedules (other crontab entries untouched)."
   exit 0
 fi
 
