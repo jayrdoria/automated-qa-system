@@ -108,21 +108,23 @@ jobs:
           STAKES3_PASSWORD: ${{ secrets.STAKES3_PASSWORD }}
           STAKESCASINO_USERNAME: ${{ secrets.STAKESCASINO_USERNAME }}
           STAKESCASINO_PASSWORD: ${{ secrets.STAKESCASINO_PASSWORD }}
-          # x7casino2.com (FR/DE/IT columns). Like the others, an unset secret
-          # leaves the server value untouched.
+          # x7casino2.com (DE column). Like the others, an unset secret leaves
+          # the server value untouched. X7_DE_* is the DE account; until it
+          # exists the runner falls back to X7_USERNAME — same site, valid account.
           X7_USERNAME: ${{ secrets.X7_USERNAME }}
           X7_PASSWORD: ${{ secrets.X7_PASSWORD }}
-          # Per-column X7 accounts (FR keeps X7_USERNAME). Until these secrets
-          # exist the runner falls back to X7_USERNAME — same site, valid account.
           X7_DE_USERNAME: ${{ secrets.X7_DE_USERNAME }}
           X7_DE_PASSWORD: ${{ secrets.X7_DE_PASSWORD }}
-          X7_IT_USERNAME: ${{ secrets.X7_IT_USERNAME }}
-          X7_IT_PASSWORD: ${{ secrets.X7_IT_PASSWORD }}
+          # x7casino.com (FR + IT columns) and x7casino.io (FI column).
+          X7COM_USERNAME: ${{ secrets.X7COM_USERNAME }}
+          X7COM_PASSWORD: ${{ secrets.X7COM_PASSWORD }}
+          X7IO_USERNAME: ${{ secrets.X7IO_USERNAME }}
+          X7IO_PASSWORD: ${{ secrets.X7IO_PASSWORD }}
         with:
           host: ${{ secrets.VPS_HOST }}
           username: ${{ secrets.VPS_USER }}
           key: ${{ secrets.VPS_SSH_KEY }}
-          envs: GHCR_TOKEN,APP_DIR,STAKES_USERNAME,STAKES_PASSWORD,STAKES3_USERNAME,STAKES3_PASSWORD,STAKESCASINO_USERNAME,STAKESCASINO_PASSWORD,X7_USERNAME,X7_PASSWORD,X7_DE_USERNAME,X7_DE_PASSWORD,X7_IT_USERNAME,X7_IT_PASSWORD
+          envs: GHCR_TOKEN,APP_DIR,STAKES_USERNAME,STAKES_PASSWORD,STAKES3_USERNAME,STAKES3_PASSWORD,STAKESCASINO_USERNAME,STAKESCASINO_PASSWORD,X7_USERNAME,X7_PASSWORD,X7_DE_USERNAME,X7_DE_PASSWORD,X7COM_USERNAME,X7COM_PASSWORD,X7IO_USERNAME,X7IO_PASSWORD
           script: |
             set -euo pipefail
 
@@ -210,24 +212,10 @@ jobs:
             sync_cred X7_PASSWORD           "${X7_PASSWORD:-}"
             sync_cred X7_DE_USERNAME        "${X7_DE_USERNAME:-}"
             sync_cred X7_DE_PASSWORD        "${X7_DE_PASSWORD:-}"
-            sync_cred X7_IT_USERNAME        "${X7_IT_USERNAME:-}"
-            sync_cred X7_IT_PASSWORD        "${X7_IT_PASSWORD:-}"
-
-            # ── One-time host move: x7casino.com -> x7casino2.com ───────────
-            #
-            # X7 is tested on x7casino2.com. Base URLs are deliberately NOT
-            # synced (see above), so this is a narrow migration, not a sync:
-            # it rewrites X7_BASE_URL ONLY when it still holds the old host,
-            # exactly. Any other value — blank (the runner defaults to
-            # x7casino2.com), already migrated, or a host someone chose on
-            # purpose — is left alone. Idempotent: a no-op on every later
-            # deploy. Covered by the .env.predeploy backup taken above.
-            if grep -qE '^X7_BASE_URL=https?://(www\.)?x7casino\.com/?$' .env; then
-              bash scripts/set-env.sh X7_BASE_URL https://x7casino2.com > /dev/null
-              echo "  X7_BASE_URL: moved from x7casino.com to x7casino2.com"
-            else
-              echo "  X7_BASE_URL: no migration needed — left untouched"
-            fi
+            sync_cred X7COM_USERNAME        "${X7COM_USERNAME:-}"
+            sync_cred X7COM_PASSWORD        "${X7COM_PASSWORD:-}"
+            sync_cred X7IO_USERNAME         "${X7IO_USERNAME:-}"
+            sync_cred X7IO_PASSWORD         "${X7IO_PASSWORD:-}"
 
             docker pull ghcr.io/jayrdoria/automated-qa-system-web:latest
             docker pull ghcr.io/jayrdoria/automated-qa-system-web:migrate

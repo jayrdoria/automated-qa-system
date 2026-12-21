@@ -1,6 +1,6 @@
 # OPT-IN VPN OVERRIDE — routes ONLY the check runner through a French exit node.
 #
-# Why this exists: the VPS is in Singapore. Stakes and X7 serve FR/DE/IT/ES and
+# Why this exists: the VPS is in Singapore. Stakes and X7 serve FR/DE/IT/ES/FI and
 # geo-block everything else, so the server gets a hard 403. If the Cloudflare
 # whitelist doesn't cover the geo rule, this is the fallback that makes checks
 # work at all.
@@ -51,5 +51,5 @@ services:
       # Which market this run represents — tags every result row.
       CHECK_REGION: ${CHECK_REGION:-FR}
       # Which site in that market (blank = the region's default site). Set
-      # per-run by scripts/run-checks.sh; "x7" selects x7casino2.com.
+      # per-run by scripts/run-checks.sh; "x7" = x7casino2.com, "x7com" = x7casino.com, "x7io" = x7casino.io.
       CHECK_SITE: ${CHECK_SITE:-}

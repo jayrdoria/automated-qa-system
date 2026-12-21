@@ -2,7 +2,7 @@
 #
 # Idempotent .env editor. USE THIS INSTEAD OF UPLOADING A WHOLE .env FILE.
 #
-#   ./scripts/set-env.sh STAKES3_PASSWORD 'Smtp123!'
+#   ./scripts/set-env.sh STAKES3_PASSWORD '<new-password>'
 #   ./scripts/set-env.sh --show STAKES3_PASSWORD      # verdict only, no value
 #
 # Why this exists: the local and production .env files are NOT interchangeable.

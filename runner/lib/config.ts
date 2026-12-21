@@ -44,11 +44,16 @@ const schema = z.object({
   STAKESCASINO_USERNAME: z.string().default(""),
   STAKESCASINO_PASSWORD: z.string().default(""),
 
-  // x7casino2.com is the mirror that is reachable from the FR/DE/IT exits; the
-  // original x7casino.com host is not tested. Origin only — the language
-  // prefix (/fr, /de, /it) is added per column in brands.ts.
-  // Credentials: optional here, required at the point of use (same reason as
-  // the Stakes mirrors above).
+  /*
+   * X7 Casino — one platform on three hosts, one column each:
+   *   x7     x7casino2.com  DE        X7_*    (X7_DE_* preferred, see below)
+   *   x7com  x7casino.com   FR, IT    X7COM_*
+   *   x7io   x7casino.io    FI        X7IO_*
+   * Origin only: the new UI has no /fr /de /it paths (they 301 to /home) and
+   * localises by the exit IP.
+   * Credentials: optional here, required at the point of use (same reason as
+   * the Stakes mirrors above).
+   */
   X7_BASE_URL: z.preprocess(
     blankToUndefined,
     z.string().url().default("https://x7casino2.com"),
@@ -56,19 +61,28 @@ const schema = z.object({
   X7_USERNAME: z.string().default(""),
   X7_PASSWORD: z.string().default(""),
   /*
-   * Per-column X7 accounts. One account logging in from France, Germany and
-   * Italy within minutes is exactly what X7's risk rules flag: production
-   * launches came back 403 gameplay_blocked from the VPN exits while the same
-   * account launched fine from a single location. Giving each column its own
-   * account keeps every account in one country.
-   *
-   * Optional: blank falls back to X7_USERNAME/X7_PASSWORD (the FR account), so
-   * a deploy that lands before these secrets exist keeps the old behaviour.
+   * The DE account for x7casino2.com. One account logging in from several
+   * countries within minutes is what X7's risk rules flag (403
+   * gameplay_blocked), so the DE column keeps its own German account.
+   * Optional: blank falls back to X7_USERNAME/X7_PASSWORD.
    */
   X7_DE_USERNAME: z.string().default(""),
   X7_DE_PASSWORD: z.string().default(""),
-  X7_IT_USERNAME: z.string().default(""),
-  X7_IT_PASSWORD: z.string().default(""),
+
+  X7COM_BASE_URL: z.preprocess(
+    blankToUndefined,
+    z.string().url().default("https://x7casino.com"),
+  ),
+  X7COM_USERNAME: z.string().default(""),
+  X7COM_PASSWORD: z.string().default(""),
+
+  // Serves Finland only — every other exit gets a Cloudflare 403.
+  X7IO_BASE_URL: z.preprocess(
+    blankToUndefined,
+    z.string().url().default("https://x7casino.io"),
+  ),
+  X7IO_USERNAME: z.string().default(""),
+  X7IO_PASSWORD: z.string().default(""),
 
   /// Where the runner POSTs results. Set by compose to the in-network web URL
   /// so results still land if the public vhost is down.
@@ -89,7 +103,7 @@ const schema = z.object({
 
   /**
    * Which domain this run tests, when a region has more than one column
-   * (FR -> stakes3 AND x7). Blank means the region's FIRST column in COLUMNS,
+   * (FR -> stakes3 AND x7com). Blank means the region's FIRST column in COLUMNS,
    * which is what every pre-X7 cron line relies on: `run-checks.sh FR` still
    * tests stakes3.com, unchanged.
    */

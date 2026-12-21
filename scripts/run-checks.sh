@@ -2,7 +2,7 @@
 #
 # Cron entrypoint. One column per invocation:
 #   ./scripts/run-checks.sh FR        -> the region's default site (stakes3)
-#   ./scripts/run-checks.sh FR x7     -> X7 Casino through the same FR exit
+#   ./scripts/run-checks.sh FR x7com  -> X7 Casino (x7casino.com) through the same FR exit
 #
 # The SITE argument is optional so every pre-existing cron line keeps meaning
 # exactly what it meant before X7 was added.
@@ -16,7 +16,8 @@ set -euo pipefail
 # The region (+ optional site) selects WHICH DOMAIN is checked — see COLUMNS
 # in web/lib/checks.ts and runner/lib/brands.ts:
 #   FR, IT -> stakes3.com      DE, ES -> stakes.com      BD -> stakescasino.com
-#   FR x7, DE x7, IT x7 -> x7casino2.com
+#   DE x7 -> x7casino2.com      FR x7com, IT x7com -> x7casino.com
+#   FI x7io -> x7casino.io (serves Finland only)
 #
 # BD is not a market the brand sells to. stakescasino.com is geo-blocked from
 # the Singapore VPS like the others, and a Bangladesh exit is simply one that
@@ -28,7 +29,8 @@ case "$REGION" in
   IT) COUNTRY="Italy" ;;
   ES) COUNTRY="Spain" ;;
   BD) COUNTRY="Bangladesh" ;;
-  *) echo "Unknown region '$REGION' (expected FR|DE|IT|ES|BD)" >&2; exit 2 ;;
+  FI) COUNTRY="Finland" ;;
+  *) echo "Unknown region '$REGION' (expected FR|DE|IT|ES|BD|FI)" >&2; exit 2 ;;
 esac
 # Drop the region arg — anything left is passed through to playwright. Without
 # this the region lands in "$@" and docker tries to exec "FR" as the command.
@@ -38,7 +40,7 @@ shift || true
 # `run-checks.sh FR --grep login` still passes --grep through untouched.
 SITE=""
 case "${1:-}" in
-  x7) SITE="$1"; shift ;;
+  x7|x7com|x7io) SITE="$1"; shift ;;
 esac
 # Names this column's stamp/log. Bare region for the default site, so the
 # existing .last-complete-FR stamps carry straight over.

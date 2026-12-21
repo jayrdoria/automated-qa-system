@@ -37,3 +37,6 @@ Thumbs.db
 *.swp
 *.swo
 vpn/*.ovpn
+
+# Local phase plans (never committed)
+.claude/tickets/

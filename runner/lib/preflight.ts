@@ -1,7 +1,7 @@
 import type { Page, Response } from "@playwright/test";
 
 /**
- * The VPS is in Singapore; Stakes and X7 serve FR/DE/IT/ES and geo-block the
+ * The VPS is in Singapore; Stakes and X7 serve FR/DE/IT/ES/FI and geo-block the
  * rest. Until 194.233.89.28 is whitelisted, every request returns a Cloudflare
  * 403 interstitial.
  *

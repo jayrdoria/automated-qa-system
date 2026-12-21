@@ -42,11 +42,12 @@ Brand logins are stored as **repository secrets** and written into the server
 | `STAKES3_USERNAME` / `STAKES3_PASSWORD` | stakes3.com (FR, IT) | **Yes — required** |
 | `STAKESCASINO_USERNAME` / `STAKESCASINO_PASSWORD` | stakescasino.com (BD) | **Yes — required** |
 | `STAKES_USERNAME` / `STAKES_PASSWORD` | stakes.com (DE, ES) | Optional — only to rotate |
-| `X7_USERNAME` / `X7_PASSWORD` | x7casino2.com (FR) | Optional — only to rotate |
-| `X7_DE_USERNAME` / `X7_DE_PASSWORD` | x7casino2.com (DE) | Yes — until set, DE uses the FR account |
-| `X7_IT_USERNAME` / `X7_IT_PASSWORD` | x7casino2.com (IT) | Yes — until set, IT uses the FR account |
+| `X7_USERNAME` / `X7_PASSWORD` | x7casino2.com (DE fallback) | Optional — only to rotate |
+| `X7_DE_USERNAME` / `X7_DE_PASSWORD` | x7casino2.com (DE) | Yes — until set, DE uses `X7_USERNAME` |
+| `X7COM_USERNAME` / `X7COM_PASSWORD` | x7casino.com (FR, IT) | **Yes — required** |
+| `X7IO_USERNAME` / `X7IO_PASSWORD` | x7casino.io (FI) | **Yes — required** |
 
-The last four are **listed but not required**. Because an unset secret is
+`STAKES_*`, `X7_*` and `X7_DE_*` are **listed but not required**. Because an unset secret is
 skipped, leaving them empty means the deploy touches nothing and the values
 already on the server keep working. Set one only when you want to rotate that
 account — then it is a secret change plus a push, with no SSH.
@@ -126,8 +127,10 @@ game-load tests one game per run, each on the column's own domain:
 
 - Stakes: Wanted Dead or a Wild, Multifly, Ze Zeus — proven by the provider's
   game id in the frame URL (`…?gameid=NNNN`).
-- X7: Wanted Dead or a Wild, Gates of Olympus 2500, Bavarian Riches 3 — proven
-  by the `game_name=` parameter of X7's game-wrapper frame.
+- X7 (all three hosts): Wanted Dead or a Wild, Gates of Olympus 2500, Bavarian
+  Riches 3 — proven by the provider's own frame parameter (`gameid=1114`,
+  `gameCode=SlotMachine_BavarianRiches3`). Pragmatic hides its id in a base64
+  `key`, so Gates of Olympus 2500 is proven by its route only.
 
 Every column covers its three games every 75 minutes (25-minute interval), and
 columns test different games at the same moment.
@@ -137,34 +140,46 @@ To add a game: add it to `STAKES_GAMES` / `X7_GAMES` in `runner/lib/games.ts`
 
 ```bash
 GAME_OVERRIDE=multifly CHECK_REGION=BD npx playwright test tests/checks/3-game-load.spec.ts
-GAME_OVERRIDE=gates-of-olympus-2500 CHECK_REGION=FR CHECK_SITE=x7 npx playwright test tests/checks/3-game-load.spec.ts
+GAME_OVERRIDE=gates-of-olympus-2500 CHECK_REGION=FR CHECK_SITE=x7com npx playwright test tests/checks/3-game-load.spec.ts
 ```
 
-## X7 Casino (x7casino2.com)
+## X7 Casino (x7casino2.com, x7casino.com, x7casino.io)
 
-Three columns — **FR, DE, IT** — sharing those exits with Stakes. No ES (geo-
-blocked) and no EN/BD column. Each column is its own cron run:
+One platform on three hosts, one host per country, one shared selector set:
+
+| Column | Site id | Host | Account |
+|---|---|---|---|
+| DE | `x7` | x7casino2.com | `X7_DE_*` (falls back to `X7_*`) |
+| FR | `x7com` | x7casino.com | `X7COM_*` |
+| IT | `x7com` | x7casino.com | `X7COM_*` (same account as FR) |
+| FI | `x7io` | x7casino.io | `X7IO_*` — the site serves Finland only |
+
+Each column is its own cron run:
 
 ```bash
-./scripts/run-checks.sh FR x7      # SITE omitted = the region's Stakes site, as before
+./scripts/run-checks.sh DE x7       # SITE omitted = the region's Stakes site, as before
+./scripts/run-checks.sh FR x7com
+./scripts/run-checks.sh FI x7io
 ```
 
-- **Language comes from the URL, not the IP.** Each column pins `/fr`, `/de` or
-  `/it`, so the UI language is deterministic.
-- **The home page has a sign-up form** using the same field name and form class
-  as the login modal. Every login selector is scoped to `#login-modal`; never
-  loosen that, or the check types credentials into registration.
-- **`gameplay_blocked`** — X7's launch API (`/player/game/<id>`) refuses
+- **Language comes from the exit IP.** The new UI has no `/fr` `/de` `/it`
+  paths (they 301 to `/home`), so selectors are structural, never translated text.
+- **The modal's submit and the header trigger are both `button.login-button`.**
+  The trigger is scoped to `header`; login fields are scoped to `#login-modal`.
+- **Updated terms block the cashier.** An account with pending T&C gets a modal
+  after login that sits over the Deposit button, and cashier-modal fails. Log in
+  once by hand and accept them; the checker never agrees to terms itself.
+- **`gameplay_blocked`** — X7's launch API (now `apigw…/games/gameplay/launch`) refuses
   roughly half of all launches with 403 `gameplay_blocked`, on every account,
   game and country, while the session is valid; the next launch often works.
   game-load therefore relaunches a refused game up to 3 times (20s apart) and
   fails only if every launch is refused — the alert then says "The site refused
   to start the game (…)". Persistent refusals are worth raising with X7.
-- **One account per column** (`X7_USERNAME` FR, `X7_DE_*`, `X7_IT_*`) so no
-  account is seen logging in from several countries.
-- `X7_BASE_URL` is the ORIGIN only (`https://x7casino2.com`); the language
-  prefix is added per column. Not synced by deploy, with one exception: the
-  deploy rewrites it once if it still holds the old `x7casino.com` host.
+- **Keep accounts in one country where possible.** An account logging in from
+  several countries was flagged by X7 before. FR and IT share `X7COM_*` for
+  now; if it gets locked, give IT its own account.
+- `X7_BASE_URL`, `X7COM_BASE_URL`, `X7IO_BASE_URL` are ORIGINS only and not
+  synced by deploy; blank uses the default host.
 
 ## Export
 
@@ -213,7 +228,7 @@ below it is a genuinely broken feature.
 
 
 Selectors for Stakes came from the login screenshot. X7's were measured on the
-live x7casino2.com DOM (see the X7 section above).
+live new-UI DOM of all three X7 hosts (see the X7 section above).
 
 Once Gate 0 passes:
 

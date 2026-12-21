@@ -20,11 +20,10 @@ export interface GameTarget {
    */
   providerGameId?: string;
   /**
-   * Same purpose as providerGameId, for platforms that carry the game's
-   * identity as a named query parameter instead. X7's frame is a wrapper
-   * (games-static…/game-wrapper/index.html?…&game_name=Gates of Olympus 2500
-   * &provider=pragmatic…) whose game_name is the untranslated English name on
-   * every locale — measured on /fr. Undefined skips that assertion.
+   * Same purpose as providerGameId, for frames that carry the game's identity
+   * as some other named query parameter. X7's frame points straight at the
+   * provider, so the parameter differs per provider. Undefined skips that
+   * assertion.
    */
   frameParam?: { key: string; value: string };
 }
@@ -41,8 +40,15 @@ export const STAKES_GAMES: GameTarget[] = [
 ];
 
 /**
- * X7 Casino's rotation. `path` is `<provider>/<slug>` under /<locale>/casino/,
- * slug prefixes (0z-, x2-, t3-) included — they are part of the live URL.
+ * X7 Casino's rotation, shared by x7casino2.com, x7casino.com and x7casino.io
+ * (same catalogue, same paths — measured on all three). `path` is
+ * `<provider>/<slug>` under /casino/, slug prefixes (0z-, x2-, t3-) included —
+ * they are part of the live URL.
+ *
+ * The frame points straight at the provider, so identity comes from that
+ * provider's own parameter (measured in the iframe src). Pragmatic's id sits
+ * inside a base64 `key`, so Gates of Olympus 2500 relies on the route check
+ * (gameUrlFragment) alone.
  *
  * The id "wanted-dead-or-a-wild" is shared with STAKES_GAMES on purpose: same
  * game, same display name, and results are already separated by brand.
@@ -52,19 +58,18 @@ export const X7_GAMES: GameTarget[] = [
     id: "wanted-dead-or-a-wild",
     name: "Wanted Dead or a Wild",
     path: "hacksaw/0z-wanted-dead-or-a-wild",
-    frameParam: { key: "game_name", value: "Wanted Dead or a Wild" },
+    frameParam: { key: "gameid", value: "1114" },
   },
   {
     id: "gates-of-olympus-2500",
     name: "Gates of Olympus 2500",
     path: "pragmaticplay/x2-gates-of-olympus-2500",
-    frameParam: { key: "game_name", value: "Gates of Olympus 2500" },
   },
   {
     id: "bavarian-riches-3",
     name: "Bavarian Riches 3",
     path: "spinomenal/t3-bavarian-riches-3",
-    frameParam: { key: "game_name", value: "Bavarian Riches 3" },
+    frameParam: { key: "gameCode", value: "SlotMachine_BavarianRiches3" },
   },
 ];
 

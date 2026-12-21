@@ -4,7 +4,8 @@ import { gotoChecked } from "../../lib/preflight";
 
 // Exactly ONE domain runs per invocation: activeBrands() resolves CHECK_REGION
 // (+ CHECK_SITE) to its column (FR/IT -> stakes3, DE/ES -> stakes,
-// BD -> stakescasino, FR/DE/IT + x7 -> x7casino2.com) and the rest skip. The describe-block title stays equal to the brand id, which is
+// BD -> stakescasino, DE + x7 -> x7casino2.com, FR/IT + x7com -> x7casino.com,
+// FI + x7io -> x7casino.io) and the rest skip. The describe-block title stays equal to the brand id, which is
 // what the reporter files results under.
 for (const id of BRAND_IDS) {
   const enabled = () => activeBrands().includes(id);

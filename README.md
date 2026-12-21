@@ -9,7 +9,7 @@ validation and launch steps.
 **All phases are built. One blocker remains.**
 
 > ⛔ **The VPS cannot reach either brand.** `194.233.89.28` is in Singapore;
-> Stakes and X7 serve FR/DE/IT/ES and return HTTP 403. This is geo-blocking, not
+> Stakes and X7 serve FR/DE/IT/ES/FI and return HTTP 403. This is geo-blocking, not
 > bot detection — plain `curl` from the VPS is blocked too. Until the Cloudflare
 > whitelist covers the **geo rule** (or the VPN override is enabled), every check
 > reports `EDGE_BLOCKED`. See RUNBOOK Gate 0.

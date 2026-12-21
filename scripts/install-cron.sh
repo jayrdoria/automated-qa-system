@@ -31,12 +31,12 @@ BLOCK="${MARKER} (managed — edit scripts/install-cron.sh, not crontab)
 2,7,12,17,22,27,32,37,42,47,52,57 * * * * ${APP_DIR}/scripts/run-checks.sh IT >> ${APP_DIR}/logs/cron-IT.log 2>&1
 3,8,13,18,23,28,33,38,43,48,53,58 * * * * ${APP_DIR}/scripts/run-checks.sh ES >> ${APP_DIR}/logs/cron-ES.log 2>&1
 4,9,14,19,24,29,34,39,44,49,54,59 * * * * ${APP_DIR}/scripts/run-checks.sh BD >> ${APP_DIR}/logs/cron-BD.log 2>&1
-# X7 PAUSED — x7casino2.com changed its UI and the checker is being rewritten.
-# Re-enable by uncommenting these three lines AND removing x7 from PAUSED_SITES
-# in web/lib/checks.ts. Manual runs (run-checks.sh FR x7) still work.
-# 2,7,12,17,22,27,32,37,42,47,52,57 * * * * ${APP_DIR}/scripts/run-checks.sh FR x7 >> ${APP_DIR}/logs/cron-FR-x7.log 2>&1
-# 3,8,13,18,23,28,33,38,43,48,53,58 * * * * ${APP_DIR}/scripts/run-checks.sh DE x7 >> ${APP_DIR}/logs/cron-DE-x7.log 2>&1
-# 4,9,14,19,24,29,34,39,44,49,54,59 * * * * ${APP_DIR}/scripts/run-checks.sh IT x7 >> ${APP_DIR}/logs/cron-IT-x7.log 2>&1
+# X7 Casino — one host per country: x7casino2.com DE, x7casino.com FR + IT,
+# x7casino.io FI (serves Finland only).
+2,7,12,17,22,27,32,37,42,47,52,57 * * * * ${APP_DIR}/scripts/run-checks.sh DE x7 >> ${APP_DIR}/logs/cron-DE-x7.log 2>&1
+3,8,13,18,23,28,33,38,43,48,53,58 * * * * ${APP_DIR}/scripts/run-checks.sh FR x7com >> ${APP_DIR}/logs/cron-FR-x7com.log 2>&1
+4,9,14,19,24,29,34,39,44,49,54,59 * * * * ${APP_DIR}/scripts/run-checks.sh IT x7com >> ${APP_DIR}/logs/cron-IT-x7com.log 2>&1
+0,5,10,15,20,25,30,35,40,45,50,55 * * * * ${APP_DIR}/scripts/run-checks.sh FI x7io >> ${APP_DIR}/logs/cron-FI-x7io.log 2>&1
 0 4 1 * * ${APP_DIR}/scripts/cleanup.sh >> ${APP_DIR}/logs/cleanup.log 2>&1
 ${MARKER} end"
 
